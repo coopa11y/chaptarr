@@ -1,4 +1,20 @@
 .cell {
   composes: cell from '~./TableRowCell.css';
+
+  padding: 0;
+}
+
+.button {
   composes: link from '~Components/Link/Link.css';
+
+  display: block;
+  padding: 8px;
+  min-height: 32px;
+  width: 100%;
+  line-height: inherit;
+
+  &:focus-visible {
+    outline: 2px solid var(--linkColor);
+    outline-offset: -2px;
+  }
 }

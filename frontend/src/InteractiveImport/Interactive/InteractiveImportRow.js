@@ -26,6 +26,12 @@ import translate from 'Utilities/String/translate';
 import InteractiveImportRowCellPlaceholder from './InteractiveImportRowCellPlaceholder';
 import styles from './InteractiveImportRow.css';
 
+function getActionLabel(key, fileName, currentValue) {
+  const label = translate(key, [fileName]);
+
+  return currentValue ? `${label}: ${currentValue}` : label;
+}
+
 class InteractiveImportRow extends Component {
 
   //
@@ -130,32 +136,50 @@ class InteractiveImportRow extends Component {
   //
   // Listeners
 
-  onDetailsPress = () => {
-    this.setState({ isDetailsModalOpen: true });
+  openRowModal = (modal, event) => {
+    this._modalTrigger = event.currentTarget;
+    this.setState({ [modal]: true });
+  };
+
+  closeRowModal = (modal, changed) => {
+    const trigger = this._modalTrigger;
+    this._modalTrigger = null;
+
+    this.setState({ [modal]: false }, () => {
+      if (trigger?.isConnected) {
+        trigger.focus();
+      }
+    });
+
+    this.selectRowAfterChange(changed);
+  };
+
+  onDetailsPress = (event) => {
+    this.openRowModal('isDetailsModalOpen', event);
   };
 
   onDetailsModalClose = () => {
-    this.setState({ isDetailsModalOpen: false });
+    this.closeRowModal('isDetailsModalOpen');
   };
 
-  onSelectAuthorPress = () => {
-    this.setState({ isSelectAuthorModalOpen: true });
+  onSelectAuthorPress = (event) => {
+    this.openRowModal('isSelectAuthorModalOpen', event);
   };
 
-  onSelectBookPress = () => {
-    this.setState({ isSelectBookModalOpen: true });
+  onSelectBookPress = (event) => {
+    this.openRowModal('isSelectBookModalOpen', event);
   };
 
-  onSelectEditionPress = () => {
-    this.setState({ isSelectEditionModalOpen: true });
+  onSelectEditionPress = (event) => {
+    this.openRowModal('isSelectEditionModalOpen', event);
   };
 
   onSelectQualityPress = () => {
     this.setState({ isSelectQualityModalOpen: true });
   };
 
-  onSelectIndexerFlagsPress = () => {
-    this.setState({ isSelectIndexerFlagsModalOpen: true });
+  onSelectIndexerFlagsPress = (event) => {
+    this.openRowModal('isSelectIndexerFlagsModalOpen', event);
   };
 
   getMediaTypeFromQuality = (quality) => {
@@ -164,18 +188,15 @@ class InteractiveImportRow extends Component {
   };
 
   onSelectAuthorModalClose = (changed) => {
-    this.setState({ isSelectAuthorModalOpen: false });
-    this.selectRowAfterChange(changed);
+    this.closeRowModal('isSelectAuthorModalOpen', changed);
   };
 
   onSelectBookModalClose = (changed) => {
-    this.setState({ isSelectBookModalOpen: false });
-    this.selectRowAfterChange(changed);
+    this.closeRowModal('isSelectBookModalOpen', changed);
   };
 
   onSelectEditionModalClose = (changed) => {
-    this.setState({ isSelectEditionModalOpen: false });
-    this.selectRowAfterChange(changed);
+    this.closeRowModal('isSelectEditionModalOpen', changed);
   };
 
   onSelectQualityModalClose = (changed) => {
@@ -184,8 +205,7 @@ class InteractiveImportRow extends Component {
   };
 
   onSelectIndexerFlagsModalClose = (changed) => {
-    this.setState({ isSelectIndexerFlagsModalOpen: false });
-    this.selectRowAfterChange(changed);
+    this.closeRowModal('isSelectIndexerFlagsModalOpen', changed);
   };
 
   //
@@ -260,20 +280,31 @@ class InteractiveImportRow extends Component {
     const showEditionPlaceholder = isSelected && hasBook && !edition && !editionId;
     const showQualityPlaceholder = isSelected && !quality;
     const showIndexerFlagsPlaceholder = isSelected && !indexerFlags;
+    let indexerFlagsCell = null;
+    if (showIndexerFlagsPlaceholder) {
+      indexerFlagsCell = <InteractiveImportRowCellPlaceholder isOptional={true} />;
+    } else if (indexerFlags) {
+      indexerFlagsCell = <Icon name={icons.FLAG} kind={kinds.PRIMARY} />;
+    }
 
-    const pathCellContents = (
-      <div onClick={this.onDetailsPress}>
-        {path}
-      </div>
-    );
-
-    const pathCell = additionalFile ? (
+    const fileName = path.split(/[\\/]/).pop() || path;
+    const renderPathAnchor = additionalFile ? (button) => (
       <Tooltip
-        anchor={pathCellContents}
+        anchor={button}
         tooltip='This file is already in your library for a release you are currently importing'
         position={tooltipPositions.TOP}
+        isAnchorFocusable={false}
       />
-    ) : pathCellContents;
+    ) : undefined;
+    const renderFlagsAnchor = indexerFlags ? (button) => (
+      <Popover
+        anchor={button}
+        title={translate('IndexerFlags')}
+        body={<IndexerFlags indexerFlags={indexerFlags} />}
+        position={tooltipPositions.LEFT}
+        isAnchorFocusable={false}
+      />
+    ) : undefined;
 
     const fileDetails = (
       <FileDetails
@@ -301,9 +332,9 @@ class InteractiveImportRow extends Component {
       authorCell = <span className={styles.suggestedValue}>{authorCell}</span>;
     }
 
-    const bookCell = !hasBook && suggestedBookLabel ?
-      <span className={styles.suggestedValue}>{bookTitle}</span> :
-      bookTitle;
+    const bookCell = hasBook || !suggestedBookLabel ?
+      bookTitle :
+      <span className={styles.suggestedValue}>{bookTitle}</span>;
 
     const editionCell = !hasBook && !edition && suggestedEditionLabel ?
       <span className={styles.suggestedValue}>{editionTitle}</span> :
@@ -350,12 +381,15 @@ class InteractiveImportRow extends Component {
           onSelectedChange={onSelectedChange}
         />
 
-        <TableRowCell
+        <TableRowCellButton
           className={styles.path}
           title={path}
+          aria-label={getActionLabel('ManualImportViewFileDetailsForInterp', path)}
+          renderAnchor={renderPathAnchor}
+          onPress={this.onDetailsPress}
         >
-          {pathCell}
-        </TableRowCell>
+          {path}
+        </TableRowCellButton>
 
         <TableRowCell className={styles.action}>
           <Label
@@ -368,6 +402,7 @@ class InteractiveImportRow extends Component {
 
         <TableRowCellButton
           isDisabled={!allowAuthorChange}
+          aria-label={getActionLabel('ManualImportChangeAuthorForInterp', fileName, authorName)}
           title={allowAuthorChange ? translate('AllowAuthorChangeClickToChangeAuthor') : undefined}
           onPress={this.onSelectAuthorPress}
         >
@@ -378,6 +413,7 @@ class InteractiveImportRow extends Component {
 
         <TableRowCellButton
           isDisabled={!hasAuthor}
+          aria-label={getActionLabel('ManualImportChangeBookForInterp', fileName, bookTitle)}
           title={bookTitleAttribute}
           onPress={this.onSelectBookPress}
         >
@@ -388,6 +424,7 @@ class InteractiveImportRow extends Component {
 
         <TableRowCellButton
           isDisabled={!hasBook}
+          aria-label={getActionLabel('ManualImportChangeEditionForInterp', fileName, editionTitle)}
           title={editionTitleAttribute}
           onPress={this.onSelectEditionPress}
         >
@@ -446,23 +483,12 @@ class InteractiveImportRow extends Component {
 
         {isIndexerFlagsColumnVisible ? (
           <TableRowCellButton
+            aria-label={getActionLabel('ManualImportChangeIndexerFlagsForInterp', fileName)}
             title={translate('ClickToChangeIndexerFlags')}
+            renderAnchor={renderFlagsAnchor}
             onPress={this.onSelectIndexerFlagsPress}
           >
-            {showIndexerFlagsPlaceholder ? (
-              <InteractiveImportRowCellPlaceholder isOptional={true} />
-            ) : (
-              <>
-                {indexerFlags ? (
-                  <Popover
-                    anchor={<Icon name={icons.FLAG} kind={kinds.PRIMARY} />}
-                    title={translate('IndexerFlags')}
-                    body={<IndexerFlags indexerFlags={indexerFlags} />}
-                    position={tooltipPositions.LEFT}
-                  />
-                ) : null}
-              </>
-            )}
+            {indexerFlagsCell}
           </TableRowCellButton>
         ) : null}
 
@@ -548,7 +574,7 @@ class InteractiveImportRow extends Component {
         <SelectEditionModal
           isOpen={isSelectEditionModalOpen}
           importIdsByBook={hasBook ? { [book.id]: [id] } : {}}
-          books={hasBook ? [{ book, bookId: book.id }] : []}
+          books={hasBook ? [{ book, bookId: book.id, matchedEditionId: editionId }] : []}
           onModalClose={this.onSelectEditionModalClose}
         />
 

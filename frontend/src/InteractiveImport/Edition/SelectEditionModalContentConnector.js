@@ -65,14 +65,15 @@ class SelectEditionModalContentConnector extends Component {
   //
   // Listeners
 
-  onEditionSelect = (bookId, editionId, foreignEditionId) => {
+  onEditionSelect = (bookId, edition) => {
     const ids = this.props.importIdsByBook[bookId];
 
     ids.forEach((id) => {
       this.props.updateInteractiveImportItem({
         id,
-        editionId,
-        foreignEditionId,
+        edition,
+        editionId: edition.id,
+        foreignEditionId: edition.foreignEditionId,
         disableReleaseSwitching: true,
         tracks: [],
         rejections: []

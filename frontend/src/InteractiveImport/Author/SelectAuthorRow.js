@@ -19,7 +19,7 @@ class SelectAuthorRow extends Component {
     return (
       <Link
         className={styles.author}
-        component="div"
+        type="button"
         onPress={this.onPress}
       >
         {this.props.authorName}

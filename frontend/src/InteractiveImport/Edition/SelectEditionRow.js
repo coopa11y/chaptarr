@@ -1,10 +1,9 @@
 import _ from 'lodash';
 import PropTypes from 'prop-types';
 import React, { Component } from 'react';
-import FormInputGroup from 'Components/Form/FormInputGroup';
+import SelectInput from 'Components/Form/SelectInput';
 import TableRowCell from 'Components/Table/Cells/TableRowCell';
 import TableRow from 'Components/Table/TableRow';
-import { inputTypes } from 'Helpers/Props';
 import getNarratorDisplay from 'Utilities/Book/getNarratorDisplay';
 import formatDurationMinutes from 'Utilities/Date/formatDurationMinutes';
 import titleCase from 'Utilities/String/titleCase';
@@ -82,7 +81,9 @@ class SelectEditionRow extends Component {
     const editionId = parseInt(value);
     const edition = _.find(this.props.editions, { id: editionId });
 
-    this.props.onEditionSelect(parseInt(name), editionId, edition ? edition.foreignEditionId : undefined);
+    if (edition) {
+      this.props.onEditionSelect(parseInt(name), edition);
+    }
   };
 
   //
@@ -121,6 +122,11 @@ class SelectEditionRow extends Component {
     });
 
     const sortedValues = _.orderBy(values, ['value']);
+    const matchedValue = sortedValues.find(({ key }) => key === matchedEditionId?.toString())?.key ?? '';
+    const options = matchedValue ? sortedValues : [
+      { key: '', value: translate('SelectEdition'), isDisabled: true },
+      ...sortedValues
+    ];
 
     return (
       <TableRow>
@@ -148,11 +154,11 @@ class SelectEditionRow extends Component {
                 <TableRowCell key={name}>
                   {
                     sortedValues.length ?
-                      <FormInputGroup
-                        type={inputTypes.SELECT}
+                      <SelectInput
+                        aria-label={translate('ManualImportSelectEditionForInterp', [extendedTitle])}
                         name={id.toString()}
-                        values={sortedValues}
-                        value={matchedEditionId ? matchedEditionId.toString() : undefined}
+                        values={options}
+                        value={matchedValue}
                         onChange={this.onInputChange}
                       /> :
                       translate('NoEditionsAvailableForSelectedBook')

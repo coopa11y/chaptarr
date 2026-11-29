@@ -4,6 +4,7 @@ import Icon from 'Components/Icon';
 import Label from 'Components/Label';
 import RelativeDateCellConnector from 'Components/Table/Cells/RelativeDateCellConnector';
 import TableRowCell from 'Components/Table/Cells/TableRowCell';
+import TableRowCellButton from 'Components/Table/Cells/TableRowCellButton';
 import TableRow from 'Components/Table/TableRow';
 import { icons, kinds, sizes } from 'Helpers/Props';
 import translate from 'Utilities/String/translate';
@@ -26,7 +27,8 @@ class SelectBookRow extends Component {
   //
   // Listeners
 
-  onPress = () => {
+  onPress = (event) => {
+    event.stopPropagation();
     this.props.onBookSelect(this.props.id);
   };
 
@@ -67,19 +69,21 @@ class SelectBookRow extends Component {
             }
 
             if (name === 'mediaType') {
-              // Normalize to lowercase for consistent comparison
               const normalizedType = String(mediaType || '').toLowerCase();
-              const isAudiobook = normalizedType === 'audiobook';
-              const iconName = isAudiobook ? icons.HEADPHONES :  // Headphones icon for audiobooks
-                               normalizedType === 'ebook' ? icons.BOOK : 
-                               icons.UNKNOWN; // Unknown/undefined
-              const iconTitle = isAudiobook ? 'Audiobook' : 
-                               normalizedType === 'ebook' ? 'Ebook' : 
-                               'Unknown';
-              
+              let iconName = icons.UNKNOWN;
+              let iconTitle = 'Unknown';
+
+              if (normalizedType === 'audiobook') {
+                iconName = icons.HEADPHONES;
+                iconTitle = 'Audiobook';
+              } else if (normalizedType === 'ebook') {
+                iconName = icons.BOOK;
+                iconTitle = 'Ebook';
+              }
+
               return (
                 <TableRowCell key={name}>
-                  <Icon 
+                  <Icon
                     name={iconName}
                     title={iconTitle}
                   />
@@ -89,9 +93,12 @@ class SelectBookRow extends Component {
 
             if (name === 'title') {
               return (
-                <TableRowCell key={name}>
+                <TableRowCellButton
+                  key={name}
+                  onPress={this.onPress}
+                >
                   {title}
-                </TableRowCell>
+                </TableRowCellButton>
               );
             }
 
