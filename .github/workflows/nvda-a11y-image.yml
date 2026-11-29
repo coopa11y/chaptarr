@@ -54,4 +54,5 @@ jobs:
       - name: Record the image digest
         env:
           IMAGE_DIGEST: ${{ steps.publish.outputs.digest }}
-        run: printf 'Image: `ghcr.io/coopa11y/chaptarr@%s`\n' "$IMAGE_DIGEST" >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          printf 'Image: `ghcr.io/coopa11y/chaptarr@%s`\n' "$IMAGE_DIGEST" >> "$GITHUB_STEP_SUMMARY"
