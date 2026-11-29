@@ -1,4 +1,12 @@
 .author {
+  display: block;
   padding: 8px;
+  width: 100%;
   border-bottom: 1px solid var(--borderColor);
+  text-align: start;
+
+  &:focus-visible {
+    outline: 2px solid var(--linkColor);
+    outline-offset: -2px;
+  }
 }

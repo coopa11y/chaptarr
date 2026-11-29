@@ -208,6 +208,62 @@ async function waitForCommand(commandReceived) {
   }
 }
 
+async function verifyManualImportRowActions(browser) {
+  const item = localItem();
+  const { page, errors } = await openFixture(browser, [item, metadataItem()], {
+    folderMode: true,
+    replaceExisting: false
+  });
+  let releaseSave = null;
+  const savePending = new Promise((resolve) => {
+    releaseSave = resolve;
+  });
+
+  try {
+    const saves = [];
+    const corrected = { ...item, editionId: 31, edition: { id: 31, title: 'Revised Edition' } };
+    await page.route('**/edition?**', (route) => route.fulfill({ json: [
+      { ...item.edition, bookId: item.book.id, isEbook: true },
+      { ...corrected.edition, bookId: item.book.id, isEbook: true }
+    ] }));
+    await page.route('**/manualimport', async(route) => {
+      assert.equal(route.request().method(), 'POST');
+      saves.push(route.request().postDataJSON());
+      await savePending;
+      return route.fulfill({ json: [corrected] });
+    });
+
+    const details = page.getByRole('button', { name: 'View file details for /downloads/local.epub', exact: true });
+    const edition = page.getByRole('button', { name: 'Change edition for local.epub: Local Book', exact: true });
+    const updatedEdition = page.getByRole('button', { name: 'Change edition for local.epub: Revised Edition', exact: true });
+    const unavailable = page.getByRole('button', { name: 'Change edition for suggested-1.epub: Suggested Book', exact: true });
+
+    assert.equal(await unavailable.isDisabled(), true);
+    await details.focus();
+    await page.keyboard.press('Enter');
+    await page.getByText(strings.FileDetails, { exact: true }).waitFor();
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'View file details for /downloads/local.epub');
+
+    await edition.focus();
+    await page.keyboard.press('Space');
+    const picker = page.getByRole('combobox', { name: 'Select edition for Local Book', exact: true });
+    await picker.focus();
+    await page.keyboard.press('ArrowDown');
+    await updatedEdition.waitFor();
+    assert.equal(await updatedEdition.evaluate((element) => element === document.activeElement), true);
+    const response = page.waitForResponse((candidate) => candidate.url().endsWith('/manualimport') && candidate.request().method() === 'POST');
+    releaseSave();
+    await response;
+    assert.deepEqual(saves.map((files) => files.map(({ id, editionId }) => ({ id, editionId }))), [[{ id: 10, editionId: 31 }]]);
+    assert.deepEqual(errors, []);
+    console.log('Manual Import: keyboard row actions, disabled matches, single-file edition save and focus return passed');
+  } finally {
+    releaseSave();
+    await page.close();
+  }
+}
+
 function waitForRelevantResponse(page) {
   return page.waitForResponse((response) => {
     const pathname = new URL(response.url()).pathname;
@@ -846,6 +902,10 @@ async function verifyQueueRemovalDefaults(browser) {
   try {
     await compileFixture();
     browser = await chromium.launch();
+    if (process.argv.includes('--row-actions')) {
+      await verifyManualImportRowActions(browser);
+      return;
+    }
     if (process.argv.includes('--edition-recording')) {
       await verifyEditionRecordingControls(browser);
       return;
@@ -868,6 +928,7 @@ async function verifyQueueRemovalDefaults(browser) {
       return;
     }
 
+    await verifyManualImportRowActions(browser);
     for (const theme of ['light', 'dark']) {
       for (const width of [320, 1440]) {
         await verifyMetadataOnly(browser, width, theme);

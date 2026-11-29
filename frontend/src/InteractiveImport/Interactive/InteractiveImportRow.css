@@ -1,9 +1,6 @@
 .path {
-  composes: cell from '~Components/Table/Cells/TableRowCell.css';
-
   text-align: left;
   word-break: break-all;
-  cursor: pointer;
 }
 
 .action {
